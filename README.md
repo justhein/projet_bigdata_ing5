@@ -4,7 +4,7 @@
 
 ## Prérequis
 - Un compte sur l'instance Onyxia Adaltas (<https://onyxia.adm.adaltas.cloud>) et un service **vscode-python**. Pour l'étape 4 (optionnelle), lancer le service avec, dans l'onglet *Kubernetes*, le rôle `admin`. Pour mesurer aussi Spark à l'étape 03, utiliser le service *vscode-pyspark*.
-- L'image fournit `git`, `curl`, `mc`, `kubectl` et Python ≥ 3.10. Les identifiants S3 `AWS_*` sont injectés automatiquement par Onyxia.
+- L'image fournit `git`, `curl`, `kubectl` et Python ≥ 3.10 (testé avec Python 3.14.7 sur *vscode-pyspark*). Les identifiants S3 `AWS_*` sont injectés automatiquement par Onyxia.
 - Les dépendances Python s'installent avec `pip install -r src/requirements.txt` (DuckDB 2.0.1, pandas, pyarrow, boto3).
 
 ## Jeu de données
@@ -31,13 +31,13 @@ Bucket `user-j-real-ece`, endpoint `https://s3.seaweedfs.adm.adaltas.cloud` :
 2. Cloner le dépôt et installer les dépendances :
    `git clone https://github.com/justhein/projet_bigdata_ing5.git && cd projet_bigdata_ing5 && pip install -r src/requirements.txt`
 3. Lancer `bash src/run_all.sh`, qui enchaîne quatre étapes :
-   - **00** : téléchargement depuis l'USGS et dépôt dans la zone raw de S3 (`mc cp`) ;
+   - **00** : téléchargement depuis l'USGS et dépôt dans la zone raw de S3 (`mc cp` si `mc` est configuré, sinon boto3) ;
    - **01** : pipeline DuckDB SQL (`src/sql/01..05`), de la zone raw vers la zone processed ;
    - **02** : vérification indépendante avec pandas et l'API USGS, avec un code de sortie ≠ 0 en cas d'échec ;
    - **03** : mesures de performance (CSV/Parquet, DuckDB/pandas/Spark, données ×1 et ×100).
 
    Le log complet est copié dans `processed/logs/`.
-4. Contrôler le contenu du bucket : `mc ls --recursive s3/user-j-real-ece/bigdata_project/`.
+4. Contrôler le contenu du bucket : `python src/common.py ls bigdata_project/` (ou l'explorateur *Mes fichiers* d'Onyxia).
 5. *(Optionnel)* Lancer `bash src/04_run_on_k8s.sh`. Ce script rejoue les étapes 01 et 02 dans un **Job Kubernetes** (`k8s/job-pipeline.yaml`). Le code est passé par ConfigMap et les identifiants S3 par Secret. Suivre l'exécution avec `kubectl get jobs,pods -l app=bigdata-project`.
 
 **Relance et reprise :**
@@ -46,5 +46,4 @@ Bucket `user-j-real-ece`, endpoint `https://s3.seaweedfs.adm.adaltas.cloud` :
 - Le script de l'étape 4 supprime puis recrée le Job.
 - Le jeton S3 expire au bout de 12 h. Il faut alors redémarrer le service, puis relancer le script de l'étape 4 pour régénérer le Secret.
 - Pour utiliser un autre bucket : `export S3_BUCKET=user-<identifiant>`.
-- Si `mc` n'est pas configuré, l'étape 00 passe automatiquement par boto3 (`python src/common.py ls`).
 - Si le Job dépasse le quota du namespace, arrêter les autres services Onyxia.
