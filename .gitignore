@@ -1,0 +1,9 @@
+work/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+# Report sources (the PDF report is sent by email, not part of the required repository structure)
+rapport/
+Ecosysteme_Big_Data_II_project.md
